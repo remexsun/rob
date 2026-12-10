@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三角函数 · 单位圆互动探索</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --card: #1c2333;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --accent: #58a6ff;
+    --sin: #f85149;
+    --cos: #3fb950;
+    --tan: #d29922;
+    --sec: #bc8cff;
+    --csc: #f778ba;
+    --cot: #79c0ff;
+    --glow: rgba(88,166,255,.25);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── 粒子背景 ── */
+  #particles { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+  .app { position:relative; z-index:1; max-width:1200px; margin:0 auto; padding:24px 20px 60px; }
+
+  /* ── 头部 ── */
+  header { text-align:center; margin-bottom:28px; }
+  header h1 {
+    font-size:2.2rem; font-weight:700;
+    background: linear-gradient(135deg, var(--accent), var(--csc));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  header p { color:var(--text2); margin-top:6px; font-size:.95rem; }
+
+  /* ── 主布局 ── */
+  .main { display:grid; grid-template-columns: 1fr 340px; gap:24px; align-items:start; }
+  @media(max-width:860px){ .main{ grid-template-columns:1fr; } }
+
+  /* ── 画布卡片 ── */
+  .canvas-card {
+    background: var(--card); border:1px solid var(--border);
+    border-radius:16px; padding:20px; position:relative;
+    box-shadow: 0 0 40px var(--glow);
+  }
+  .canvas-card canvas { width:100%; display:block; border-radius:10px; }
+  .canvas-hint {
+    position:absolute; bottom:24px; left:50%; transform:translateX(-50%);
+    color:var(--text2); font-size:.8rem; pointer-events:none;
+    background:rgba(13,17,23,.7); padding:4px 14px; border-radius:20px;
+  }
+
+  /* ── 控制面板 ── */
+  .panel {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:16px; padding:20px; display:flex; flex-direction:column; gap:16px;
+  }
+  .panel h3 { font-size:1rem; color:var(--accent); border-bottom:1px solid var(--border); padding-bottom:8px; }
+
+  /* 角度滑块 */
+  .slider-row { display:flex; align-items:center; gap:10px; }
+  .slider-row label { font-size:.85rem; color:var(--text2); white-space:nowrap; }
+  input[type=range] {
+    flex:1; -webkit-appearance:none; appearance:none;
+    height:6px; border-radius:3px;
+    background: linear-gradient(90deg, var(--cos), var(--sin));
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; width:18px; height:18px;
+    border-radius:50%; background:var(--accent); cursor:pointer;
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .angle-val {
+    font-size:1.1rem; font-weight:700; color:var(--accent);
+    min-width:72px; text-align:right;
+  }
+
+  /* 数值卡片 */
+  .values { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .val-card {
+    background:var(--bg2); border-radius:10px; padding:10px 12px;
+    border-left:3px solid var(--accent);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .val-card:hover { transform:translateY(-2px); box-shadow:0 4px 16px rgba(0,0,0,.4); }
+  .val-card.sin { border-color:var(--sin); }
+  .val-card.cos { border-color:var(--cos); }
+  .val-card.tan { border-color:var(--tan); }
+  .val-card.sec { border-color:var(--sec); }
+  .val-card.csc { border-color:var(--csc); }
+  .val-card.cot { border-color:var(--cot); }
+  .val-card .lbl { font-size:.75rem; color:var(--text2); }
+  .val-card .num { font-size:1.15rem; font-weight:600; font-family:'Courier New',monospace; }
+  .val-card.sin .num { color:var(--sin); }
+  .val-card.cos .num { color:var(--cos); }
+  .val-card.tan .num { color:var(--tan); }
+  .val-card.sec .num { color:var(--sec); }
+  .val-card.csc .num { color:var(--csc); }
+  .val-card.cot .num { color:var(--cot); }
+
+  /* 快捷按钮 */
+  .quick-btns { display:flex; flex-wrap:wrap; gap:6px; }
+  .quick-btns button {
+    background:var(--bg2); color:var(--text); border:1px solid var(--border);
+    border-radius:8px; padding:5px 12px; font-size:.8rem; cursor:pointer;
+    transition: all .2s;
+  }
+  .quick-btns button:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  /* 自动旋转 */
+  .auto-row { display:flex; align-items:center; gap:10px; }
+  .auto-row button {
+    background:linear-gradient(135deg, var(--accent), var(--csc));
+    color:#fff; border:none; border-radius:8px; padding:8px 16px;
+    font-size:.85rem; cursor:pointer; transition:all .2s;
+  }
+  .auto-row button:hover { opacity:.85; transform:scale(1.03); }
+  .auto-row button.active { background:linear-gradient(135deg, var(--sin), var(--tan)); }
+  .speed-lbl { font-size:.8rem; color:var(--text2); }
+
+  /* ── 底部公式 ── */
+  .formulas {
+    margin-top:28px; background:var(--card); border:1px solid var(--border);
+    border-radius:16px; padding:24px;
+  }
+  .formulas h3 { color:var(--accent); margin-bottom:14px; }
+  .formula-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+  .formula-item {
+    background:var(--bg2); border-radius:10px; padding:14px;
+    border-left:3px solid var(--accent);
+  }
+  .formula-item .name { font-size:.8rem; color:var(--text2); margin-bottom:4px; }
+  .formula-item .expr { font-size:1.05rem; font-family:'Courier New',monospace; color:var(--text); }
+
+  /* ── 波形图 ── */
+  .wave-section {
+    margin-top:28px; background:var(--card); border:1px solid var(--border);
+    border-radius:16px; padding:20px;
+  }
+  .wave-section h3 { color:var(--accent); margin-bottom:12px; }
+  .wave-section canvas { width:100%; border-radius:10px; }
+
+  /* ── 图例 ── */
+  .legend {
+    display:flex; flex-wrap:wrap; gap:12px; margin-top:12px;
+    justify-content:center;
+  }
+  .legend span { font-size:.8rem; display:flex; align-items:center; gap:4px; }
+  .legend .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<div class="app">
+  <header>
+    <h1>三角函数 · 单位圆互动探索</h1>
+    <p>拖动滑块或点击快捷角度，观察单位圆上 sin / cos / tan 的几何意义</p>
+  </header>
+
+  <div class="main">
+    <!-- 左：单位圆画布 -->
+    <div class="canvas-card">
+      <canvas id="circleCanvas" width="600" height="600"></canvas>
+      <div class="canvas-hint">🖱 拖动滑块或在画布上点击/拖拽来改变角度</div>
+    </div>
+
+    <!-- 右：控制面板 -->
+    <div class="panel">
+      <h3>🎛 角度控制</h3>
+      <div class="slider-row">
+        <label>θ =</label>
+        <input type="range" id="angleSlider" min="0" max="360" value="45" step="0.5">
+        <span class="angle-val" id="angleDisplay">45°</span>
+      </div>
+
+      <div class="quick-btns">
+        <button onclick="setAngle(0)">0°</button>
+        <button onclick="setAngle(30)">30°</button>
+        <button onclick="setAngle(45)">45°</button>
+        <button onclick="setAngle(60)">60°</button>
+        <button onclick="setAngle(90)">90°</button>
+        <button onclick="setAngle(120)">120°</button>
+        <button onclick="setAngle(135)">135°</button>
+        <button onclick="setAngle(150)">150°</button>
+        <button onclick="setAngle(180)">180°</button>
+        <button onclick="setAngle(210)">210°</button>
+        <button onclick="setAngle(225)">225°</button>
+        <button onclick="setAngle(240)">240°</button>
+        <button onclick="setAngle(270)">270°</button>
+        <button onclick="setAngle(300)">300°</button>
+        <button onclick="setAngle(315)">315°</button>
+        <button onclick="setAngle(330)">330°</button>
+        <button onclick="setAngle(360)">360°</button>
+      </div>
+
+      <div class="auto-row">
+        <button id="autoBtn" onclick="toggleAuto()">▶ 自动旋转</button>
+        <span class="speed-lbl">速度:</span>
+        <input type="range" id="speedSlider" min="0.2" max="3" value="1" step="0.1" style="width:80px;">
+      </div>
+
+      <h3>📐 函数值</h3>
+      <div class="values">
+        <div class="val-card sin"><div class="lbl">sin θ</div><div class="num" id="vSin">0.7071</div></div>
+        <div class="val-card cos"><div class="lbl">cos θ</div><div class="num" id="vCos">0.7071</div></div>
+        <div class="val-card tan"><div class="lbl">tan θ</div><div class="num" id="vTan">1.0000</div></div>
+        <div class="val-card sec"><div class="lbl">sec θ</div><div class="num" id="vSec">1.4142</div></div>
+        <div class="val-card csc"><div class="lbl">csc θ</div><div class="num" id="vCsc">1.4142</div></div>
+        <div class="val-card cot"><div class="lbl">cot θ</div><div class="num" id="vCot">1.0000</div></div>
+      </div>
+
+      <h3>🔢 弧度</h3>
+      <div style="background:var(--bg2);border-radius:10px;padding:10px 14px;font-family:'Courier New',monospace;font-size:1rem;">
+        θ = <span id="radVal" style="color:var(--accent)">π/4</span> ≈ <span id="radNum">0.7854</span> rad
+      </div>
+    </div>
+  </div>
+
+  <!-- 图例 -->
+  <div class="legend" style="margin-top:16px;">
+    <span><span class="dot" style="background:var(--sin)"></span> sin（纵投影）</span>
+    <span><span class="dot" style="background:var(--cos)"></span> cos（横投影）</span>
+    <span><span class="dot" style="background:var(--tan)"></span> tan（切线段）</span>
+    <span><span class="dot" style="background:var(--sec)"></span> sec（割线）</span>
+    <span><span class="dot" style="background:var(--csc)"></span> csc（纵割线）</span>
+    <span><span class="dot" style="background:var(--cot)"></span> cot（余切线）</span>
+  </div>
+
+  <!-- 波形图 -->
+  <div class="wave-section">
+    <h3>📊 sin & cos 波形（跟随当前角度）</h3>
+    <canvas id="waveCanvas" width="1100" height="280"></canvas>
+  </div>
+
+  <!-- 公式 -->
+  <div class="formulas">
+    <h3>📖 核心恒等式</h3>
+    <div class="formula-grid">
+      <div class="formula-item"><div class="name">勾股恒等式</div><div class="expr">sin²θ + cos²θ = 1</div></div>
+      <div class="formula-item"><div class="name">商数关系</div><div class="expr">tan θ = sin θ / cos θ</div></div>
+      <div class="formula-item"><div class="name">余切</div><div class="expr">cot θ = cos θ / sin θ</div></div>
+      <div class="formula-item"><div class="name">倒数关系</div><div class="expr">sec θ = 1/cos θ</div></div>
+      <div class="formula-item"><div class="name">倒数关系</div><div class="expr">csc θ = 1/sin θ</div></div>
+      <div class="formula-item"><div class="name">倒数关系</div><div class="expr">cot θ = 1/tan θ</div></div>
+      <div class="formula-item"><div class="name">和角公式</div><div class="expr">sin(α+β)=sinαcosβ+cosαsinβ</div></div>
+      <div class="formula-item"><div class="name">和角公式</div><div class="expr">cos(α+β)=cosαcosβ−sinαsinβ</div></div>
+      <div class="formula-item"><div class="name">倍角公式</div><div class="expr">sin2θ = 2sinθcosθ</div></div>
+      <div class="formula-item"><div class="name">倍角公式</div><div class="expr">cos2θ = cos²θ−sin²θ</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── 全局状态 ──
+let angleDeg = 45;
+let autoRotate = false;
+let autoSpeed = 1;
+let dragging = false;
+
+const circleCanvas = document.getElementById('circleCanvas');
+const ctx = circleCanvas.getContext('2d');
+const waveCanvas = document.getElementById('waveCanvas');
+const wctx = waveCanvas.getContext('2d');
+
+// ── 高清适配 ──
+function setupCanvas(canvas, w, h) {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  canvas.getContext('2d').scale(dpr, dpr);
+}
+setupCanvas(circleCanvas, 600, 600);
+setupCanvas(waveCanvas, 1100, 280);
+
+// ── 粒子背景 ──
+const pCanvas = document.getElementById('particles');
+const pCtx = pCanvas.getContext('2d');
+let particles = [];
+function initParticles() {
+  pCanvas.width = window.innerWidth;
+  pCanvas.height = window.innerHeight;
+  particles = Array.from({length:60}, () => ({
+    x: Math.random()*pCanvas.width,
+    y: Math.random()*pCanvas.height,
+    r: Math.random()*2+0.5,
+    dx: (Math.random()-.5)*.3,
+    dy: (Math.random()-.5)*.3,
+    a: Math.random()*.4+.1
+  }));
+}
+initParticles();
+window.addEventListener('resize', initParticles);
+
+function drawParticles() {
+  pCtx.clearRect(0,0,pCanvas.width,pCanvas.height);
+  particles.forEach(p => {
+    p.x += p.dx; p.y += p.dy;
+    if(p.x<0||p.x>pCanvas.width) p.dx*=-1;
+    if(p.y<0||p.y>pCanvas.height) p.dy*=-1;
+    pCtx.beginPath();
+    pCtx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    pCtx.fillStyle = `rgba(88,166,255,${p.a})`;
+    pCtx.fill();
+  });
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// ── 工具函数 ──
+const C = { cx:300, cy:300, r:200 }; // 圆心和半径
+function deg2rad(d) { return d * Math.PI / 180; }
+
+function fmt(n, d=4) {
+  if (Math.abs(n) > 1e6 || (Math.abs(n) < 1e-6 && n !== 0)) return n.toExponential(2);
+  return n.toFixed(d);
+}
+
+function radLabel(deg) {
+  const rad = deg2rad(deg);
+  const pi = Math.PI;
+  const candidates = [
+    {v:0, l:'0'}, {v:pi/6, l:'π/6'}, {v:pi/4, l:'π/4'}, {v:pi/3, l:'π/3'},
+    {v:pi/2, l:'π/2'}, {v:2*pi/3, l:'2π/3'}, {v:3*pi/4, l:'3π/4'},
+    {v:5*pi/6, l:'5π/6'}, {v:pi, l:'π'}, {v:7*pi/6, l:'7π/6'},
+    {v:5*pi/4, l:'5π/4'}, {v:4*pi/3, l:'4π/3'}, {v:3*pi/2, l:'3π/2'},
+    {v:5*pi/3, l:'5π/3'}, {v:7*pi/4, l:'7π/4'}, {v:11*pi/6, l:'11π/6'},
+    {v:2*pi, l:'2π'}
+  ];
+  for (let c of candidates) {
+    if (Math.abs(rad - c.v) < 0.005) return c.l;
+  }
+  return (rad/pi).toFixed(3) + 'π';
+}
+
+// ── 绘制单位圆 ──
+function drawCircle() {
+  const ctx2 = circleCanvas.getContext('2d');
+  const W = 600, H = 600;
+  ctx2.clearRect(0,0,W,H);
+
+  // 背景渐变
+  const bg = ctx2.createRadialGradient(C.cx, C.cy, 0, C.cx, C.cy, C.r*1.5);
+  bg.addColorStop(0, 'rgba(88,166,255,0.06)');
+  bg.addColorStop(1, 'rgba(13,17,23,0)');
+  ctx2.fillStyle = bg;
+  ctx2.fillRect(0,0,W,H);
+
+  // 网格
+  ctx2.strokeStyle = 'rgba(48,54,61,0.5)';
+  ctx2.lineWidth = 0.5;
+  for (let i = -3; i <= 3; i++) {
+    // 竖线
+    ctx2.beginPath(); ctx2.moveTo(C.cx + i*C.r/2, C.cy - C.r*1.6); ctx2.lineTo(C.cx + i*C.r/2, C.cy + C.r*1.6); ctx2.stroke();
+    // 横线
+    ctx2.beginPath(); ctx2.moveTo(C.cx - C.r*1.6, C.cy + i*C.r/2); ctx2.lineTo(C.cx + C.r*1.6, C.cy + i*C.r/2); ctx2.stroke();
+  }
+
+  // 坐标轴
+  ctx2.strokeStyle = 'rgba(139,148,158,0.6)';
+  ctx2.lineWidth = 1.5;
+  ctx2.beginPath(); ctx2.moveTo(20, C.cy); ctx2.lineTo(W-20, C.cy); ctx2.stroke();
+  ctx2.beginPath(); ctx2.moveTo(C.cx, 20); ctx2.lineTo(C.cx, H-20); ctx2.stroke();
+
+  // 箭头
+  function arrow(x, y, dx, dy) {
+    ctx2.beginPath(); ctx2.moveTo(x,y); ctx2.lineTo(x+dx*10, y+dy*10); ctx2.stroke();
+    ctx2.beginPath(); ctx2.moveTo(x+dx*10, y+dy*10);
+    ctx2.lineTo(x+dx*10-dy*4-dx*4, y+dy*10+dx*4-dy*4);
+    ctx2.lineTo(x+dx*10+dy*4-dx*4, y+dy*10-dx*4-dy*4);
+    ctx2.closePath(); ctx2.fillStyle = 'rgba(139,148,158,0.6)'; ctx2.fill();
+  }
+  arrow(W-20, C.cy, 1, 0);
+  arrow(C.cx, 20, 0, -1);
+
+  // 轴标签
+  ctx2.fillStyle = '#8b949e'; ctx2.font = '13px sans-serif';
+  ctx2.fillText('x', W-32, C.cy+18);
+  ctx2.fillText('y', C.cx+10, 30);
+  ctx2.fillText('O', C.cx-16, C.cy+16);
+  ctx2.fillText('1', C.cx+C.r-4, C.cy+16);
+  ctx2.fillText('-1', C.cx-C.r-16, C.cy+16);
+  ctx2.fillText('1', C.cx+10, C.cy-C.r+4);
+  ctx2.fillText('-1', C.cx+10, C.cy+C.r+14);
+
+  // 单位圆
+  ctx2.beginPath();
+  ctx2.arc(C.cx, C.cy, C.r, 0, Math.PI*2);
+  ctx2.strokeStyle = 'rgba(88,166,255,0.35)';
+  ctx2.lineWidth = 2;
+  ctx2.setLineDash([6,4]);
+  ctx2.stroke();
+  ctx2.setLineDash([]);
+
+  // 角度
+  const rad = deg2rad(angleDeg);
+  const px = C.cx + C.r * Math.cos(rad);
+  const py = C.cy - C.r * Math.sin(rad);
+
+  // 角度弧
+  ctx2.beginPath();
+  ctx2.arc(C.cx, C.cy, 36, 0, -rad, rad > 0);
+  ctx2.strokeStyle = 'rgba(88,166,255,0.7)';
+  ctx2.lineWidth = 2;
+  ctx2.stroke();
+
+  // 角度标签
+  const lblRad = rad / 2;
+  const lblX = C.cx + 52 * Math.cos(lblRad);
+  const lblY = C.cy - 52 * Math.sin(lblRad);
+  ctx2.fillStyle = '#58a6ff';
+  ctx2.font = 'bold 14px sans-serif';
+  ctx2.fillText('θ=' + angleDeg.toFixed(0) + '°', lblX - 20, lblY + 4);
+
+  // 半径线
+  ctx2.beginPath();
+  ctx2.moveTo(C.cx, C.cy);
+  ctx2.lineTo(px, py);
+  ctx2.strokeStyle = '#58a6ff';
+  ctx2.lineWidth = 2.5;
+  ctx2.stroke();
+
+  // cos 投影（横）
+  ctx2.beginPath();
+  ctx2.moveTo(px, py);
+  ctx2.lineTo(px, C.cy);
+  ctx2.strokeStyle = '#3fb950';
+  ctx2.lineWidth = 3;
+  ctx2.stroke();
+
+  // cos 标签
+  ctx2.fillStyle = '#3fb950';
+  ctx2.font = 'bold 13px sans-serif';
+  ctx2.fillText('cos=' + fmt(Math.cos(rad)), px + 6, C.cy - 8);
+
+  // sin 投影（纵）
+  ctx2.beginPath();
+  ctx2.moveTo(px, py);
+  ctx2.lineTo(C.cx, py);
+  ctx2.strokeStyle = '#f85149';
+  ctx2.lineWidth = 3;
+  ctx2.stroke();
+
+  // sin 标签
+  ctx2.fillStyle = '#f85149';
+  ctx2.fillText('sin=' + fmt(Math.sin(rad)), C.cx + 8, py + 4);
+
+  // tan 线（从(1,0)垂直到半径延长线）
+  const tanVal = Math.tan(rad);
+  const tanClamp = Math.max(-8, Math.min(8, tanVal));
+  const secVal = 1 / Math.cos(rad);
+  const secClamp = Math.max(-8, Math.min(8, secVal));
+
+  // sec 延长线
+  if (Math.abs(secClamp) < 8) {
+    const secEndX = C.cx + C.r * secClamp;
+    const secEndY = C.cy;
+    ctx2.beginPath();
+    ctx2.moveTo(C.cx, C.cy);
+    ctx2.lineTo(secEndX, secEndY);
+    ctx2.strokeStyle = 'rgba(188,140,255,0.5)';
+    ctx2.lineWidth = 1.5;
+    ctx2.setLineDash([4,4]);
+    ctx2.stroke();
+    ctx2.setLineDash([]);
+
+    // sec 标签
+    ctx2.fillStyle = '#bc8cff';
+    ctx2.font = '12px sans-serif';
+    ctx2.fillText('sec=' + fmt(secVal), secEndX + 6, secEndY - 6);
+  }
+
+  // tan 垂直线
+  if (Math.abs(tanClamp) < 8) {
+    const tanEndY = C.cy - C.r * tanClamp;
+    ctx2.beginPath();
+    ctx2.moveTo(C.cx + C.r, C.cy);
+    ctx2.lineTo(C.cx + C.r, tanEndY);
+    ctx2.strokeStyle = '#d29922';
+    ctx2.lineWidth = 2.5;
+    ctx2.stroke();
+
+    // tan 标签
+    ctx2.fillStyle = '#d29922';
+    ctx2.font = 'bold 13px sans-serif';
+    ctx2.fillText('tan=' + fmt(tanVal), C.cx + C.r + 8, tanEndY + 4);
+  }
+
+  // csc 线（水平从(0,1)到半径延长线）
+  const cscVal = 1 / Math.sin(rad);
+  const cscClamp = Math.max(-8, Math.min(8, cscVal));
+  if (Math.abs(cscClamp) < 8 && Math.abs(Math.sin(rad)) > 0.01) {
+    const cscEndX = C.cx + C.r * cscClamp * Math.cos(rad);
+    const cscEndY = C.cy - C.r;
+    ctx2.beginPath();
+    ctx2.moveTo(C.cx, C.cy - C.r);
+    ctx2.lineTo(cscEndX, cscEndY);
+    ctx2.strokeStyle = 'rgba(247,120,186,0.5)';
+    ctx2.lineWidth = 1.5;
+    ctx2.setLineDash([4,4]);
+    ctx2.stroke();
+    ctx2.setLineDash([]);
+
+    ctx2.fillStyle = '#f778ba';
+    ctx2.font = '12px sans-serif';
+    ctx2.fillText('csc=' + fmt(cscVal), cscEndX + 6, cscEndY - 6);
+  }
+
+  // cot 线
+  const cotVal = 1 / Math.tan(rad);
+  const cotClamp = Math.max(-8, Math.min(8, cotVal));
+  if (Math.abs(cotClamp) < 8 && Math.abs(Math.tan(rad)) > 0.01) {
+    const cotEndX = C.cx;
+    const cotEndY = C.cy + C.r * cotClamp;
+    ctx2.beginPath();
+    ctx2.moveTo(C.cx, C.cy);
+    ctx2.lineTo(cotEndX, cotEndY);
+    ctx2.strokeStyle = 'rgba(121,192,255,0.5)';
+    ctx2.lineWidth = 1.5;
+    ctx2.setLineDash([4,4]);
+    ctx2.stroke();
+    ctx2.setLineDash([]);
+
+    ctx2.fillStyle = '#79c0ff';
+    ctx2.font = '12px sans-serif';
+    ctx2.fillText('cot=' + fmt(cotVal), cotEndX + 6, cotEndY + 4);
+  }
+
+  // 半径延长线（到tan线交点）
+  if (Math.abs(secClamp) < 8 && Math.abs(Math.cos(rad)) > 0.01) {
+    ctx2.beginPath();
+    ctx2.moveTo(px, py);
+    ctx2.lineTo(C.cx + C.r, C.cy - C.r * tanClamp);
+    ctx2.strokeStyle = 'rgba(210,153,34,0.3)';
+    ctx2.lineWidth = 1;
+    ctx2.setLineDash([3,3]);
+    ctx2.stroke();
+    ctx2.setLineDash([]);
+  }
+
+  // 角度点
+  ctx2.beginPath();
+  ctx2.arc(px, py, 7, 0, Math.PI*2);
+  ctx2.fillStyle = '#58a6ff';
+  ctx2.fill();
+  ctx2.strokeStyle = '#fff';
+  ctx2.lineWidth = 2;
+  ctx2.stroke();
+
+  // 角度点坐标标签
+  ctx2.fillStyle = '#e6edf3';
+  ctx2.font = 'bold 12px monospace';
+  ctx2.fillText(`(${fmt(Math.cos(rad),3)}, ${fmt(Math.sin(rad),3)})`, px + 12, py - 8);
+
+  // 象限标签
+  ctx2.fillStyle = 'rgba(139,148,158,0.3)';
+  ctx2.font = '11px sans-serif';
+  ctx2.fillText('Ⅰ', C.cx + C.r*0.6, C.cy - C.r*0.6);
+  ctx2.fillText('Ⅱ', C.cx - C.r*0.7, C.cy - C.r*0.6);
+  ctx2.fillText('Ⅲ', C.cx - C.r*0.7, C.cy + C.r*0.55);
+  ctx2.fillText('Ⅳ', C.cx + C.r*0.6, C.cy + C.r*0.55);
+
+  // 圆心点
+  ctx2.beginPath();
+  ctx2.arc(C.cx, C.cy, 4, 0, Math.PI*2);
+  ctx2.fillStyle = '#8b949e';
+  ctx2.fill();
+}
+
+// ── 绘制波形 ──
+function drawWaves() {
+  const W = 1100, H = 280;
+  wctx.clearRect(0,0,W,H);
+
+  const pad = 40;
+  const plotW = W - pad*2;
+  const plotH = H - pad*2;
+  const midY = pad + plotH/2;
+
+  // 网格
+  wctx.strokeStyle = 'rgba(48,54,61,0.4)';
+  wctx.lineWidth = 0.5;
+  for (let i = 0; i <= 8; i++) {
+    const x = pad + (plotW/8)*i;
+    wctx.beginPath(); wctx.moveTo(x, pad); wctx.lineTo(x, H-pad); wctx.stroke();
+  }
+  for (let j = -2; j <= 2; j++) {
+    const y = midY - (plotH/4)*j;
+    wctx.beginPath(); wctx.moveTo(pad, y); wctx.lineTo(W-pad, y); wctx.stroke();
+  }
+
+  // 中线
+  wctx.strokeStyle = 'rgba(139,148,158,0.3)';
+  wctx.lineWidth = 1;
+  wctx.beginPath(); wctx.moveTo(pad, midY); wctx.lineTo(W-pad, midY); wctx.stroke();
+
+  // 刻度标签
+  wctx.fillStyle = '#8b949e'; wctx.font = '11px sans-serif';
+  for (let i = 0; i <= 8; i++) {
+    const deg = i * 45;
+    const x = pad + (plotW/8)*i;
+    wctx.fillText(deg + '°', x - 10, H - pad + 16);
+  }
+  wctx.fillText('1', pad - 18, pad + 6);
+  wctx.fillText('0', pad - 14, midY + 4);
+  wctx.fillText('-1', pad - 20, H - pad + 2);
+
+  // sin 曲线
+  wctx.beginPath();
+  for (let i = 0; i <= plotW; i++) {
+    const deg = (i / plotW) * 360;
+    const rad = deg2rad(deg);
+    const y = midY - Math.sin(rad) * (plotH/4);
+    if (i === 0) wctx.moveTo(pad + i, y); else wctx.lineTo(pad + i, y);
+  }
+  wctx.strokeStyle = '#f85149';
+  wctx.lineWidth = 2.5;
+  wctx.stroke();
+
+  // cos 曲线
+  wctx.beginPath();
+  for (let i = 0; i <= plotW; i++) {
+    const deg = (i / plotW) * 360;
+    const rad = deg2rad(deg);
+    const y = midY - Math.cos(rad) * (plotH/4);
+    if (i === 0) wctx.moveTo(pad + i, y); else wctx.lineTo(pad + i, y);
+  }
+  wctx.strokeStyle = '#3fb950';
+  wctx.lineWidth = 2.5;
+  wctx.stroke();
+
+  // 当前角度竖线
+  const curX = pad + (angleDeg / 360) * plotW;
+  wctx.beginPath();
+  wctx.moveTo(curX, pad);
+  wctx.lineTo(curX, H - pad);
+  wctx.strokeStyle = 'rgba(88,166,255,0.6)';
+  wctx.lineWidth = 1.5;
+  wctx.setLineDash([4,4]);
+  wctx.stroke();
+  wctx.setLineDash([]);
+
+  // 当前 sin 点
+  const curSinY = midY - Math.sin(deg2rad(angleDeg)) * (plotH/4);
+  wctx.beginPath(); wctx.arc(curX, curSinY, 5, 0, Math.PI*2);
+  wctx.fillStyle = '#f85149'; wctx.fill();
+  wctx.strokeStyle = '#fff'; wctx.lineWidth = 1.5; wctx.stroke();
+
+  // 当前 cos 点
+  const curCosY = midY - Math.cos(deg2rad(angleDeg)) * (plotH/4);
+  wctx.beginPath(); wctx.arc(curX, curCosY, 5, 0, Math.PI*2);
+  wctx.fillStyle = '#3fb950'; wctx.fill();
+  wctx.strokeStyle = '#fff'; wctx.lineWidth = 1.5; wctx.stroke();
+
+  // 图例
+  wctx.font = 'bold 13px sans-serif';
+  wctx.fillStyle = '#f85149'; wctx.fillText('sin θ', W - pad - 120, pad + 14);
+  wctx.fillStyle = '#3fb950'; wctx.fillText('cos θ', W - pad - 60, pad + 14);
+}
+
+// ── 更新数值 ──
+function updateValues() {
+  const rad = deg2rad(angleDeg);
+  const s = Math.sin(rad), c = Math.cos(rad);
+  const t = Math.tan(rad), sec = 1/c, csc = 1/s, cot = 1/t;
+
+  document.getElementById('vSin').textContent = fmt(s);
+  document.getElementById('vCos').textContent = fmt(c);
+  document.getElementById('vTan').textContent = (Math.abs(c) < 1e-10) ? '∞' : fmt(t);
+  document.getElementById('vSec').textContent = (Math.abs(c) < 1e-10) ? '∞' : fmt(sec);
+  document.getElementById('vCsc').textContent = (Math.abs(s) < 1e-10) ? '∞' : fmt(csc);
+  document.getElementById('vCot').textContent = (Math.abs(s) < 1e-10) ? '∞' : fmt(cot);
+
+  document.getElementById('angleDisplay').textContent = angleDeg.toFixed(1) + '°';
+  document.getElementById('radVal').textContent = radLabel(angleDeg);
+  document.getElementById('radNum').textContent = rad.toFixed(4);
+}
+
+// ── 主刷新 ──
+function refresh() {
+  drawCircle();
+  drawWaves();
+  updateValues();
+}
+
+// ── 事件绑定 ──
+const slider = document.getElementById('angleSlider');
+slider.addEventListener('input', () => {
+  angleDeg = parseFloat(slider.value);
+  refresh();
+});
+
+function setAngle(deg) {
+  angleDeg = deg;
+  slider.value = deg;
+  refresh();
+}
+
+// 画布拖拽
+circleCanvas.addEventListener('mousedown', e => { dragging = true; handleCanvasDrag(e); });
+circleCanvas.addEventListener('mousemove', e => { if(dragging) handleCanvasDrag(e); });
+window.addEventListener('mouseup', () => { dragging = false; });
+circleCanvas.addEventListener('touchstart', e => { dragging = true; handleCanvasTouch(e); }, {passive:false});
+circleCanvas.addEventListener('touchmove', e => { if(dragging) handleCanvasTouch(e); }, {passive:false});
+window.addEventListener('touchend', () => { dragging = false; });
+
+function handleCanvasDrag(e) {
+  const rect = circleCanvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const dx = mx - C.cx;
+  const dy = -(my - C.cy);
+  let deg = Math.atan2(dy, dx) * 180 / Math.PI;
+  if (deg < 0) deg += 360;
+  angleDeg = deg;
+  slider.value = deg;
+  refresh();
+}
+function handleCanvasTouch(e) {
+  e.preventDefault();
+  const t = e.touches[0];
+  const rect = circleCanvas.getBoundingClientRect();
+  const mx = t.clientX - rect.left;
+  const my = t.clientY - rect.top;
+  const dx = mx - C.cx;
+  const dy = -(my - C.cy);
+  let deg = Math.atan2(dy, dx) * 180 / Math.PI;
+  if (deg < 0) deg += 360;
+  angleDeg = deg;
+  slider.value = deg;
+  refresh();
+}
+
+// 自动旋转
+let autoRAF = null;
+function toggleAuto() {
+  autoRotate = !autoRotate;
+  const btn = document.getElementById('autoBtn');
+  btn.textContent = autoRotate ? '⏸ 暂停旋转' : '▶ 自动旋转';
+  btn.classList.toggle('active', autoRotate);
+  if (autoRotate) autoLoop();
+}
+function autoLoop() {
+  if (!autoRotate) return;
+  angleDeg = (angleDeg + autoSpeed * 0.5) % 360;
+  slider.value = angleDeg;
+  refresh();
+  autoRAF = requestAnimationFrame(autoLoop);
+}
+document.getElementById('speedSlider').addEventListener('input', e => {
+  autoSpeed = parseFloat(e.target.value);
+});
+
+// 初始绘制
+refresh();
+</script>
+</body>
+</html>
