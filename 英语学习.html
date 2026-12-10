@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>// BOOKMARKS :: MATRIX</title>
+<style>
+  :root{
+    --green: #00ff41;
+    --green-dim: #00c132;
+    --green-deep: #0d3b18;
+    --bg: #000500;
+    --panel: rgba(0, 20, 5, 0.55);
+    --mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Courier New", monospace;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html, body{ height:100%; }
+
+  body{
+    background: var(--bg);
+    color: var(--green);
+    font-family: var(--mono);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ---------- Matrix rain ---------- */
+  #matrix{
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  /* scanlines + vignette */
+  .overlay{
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(0,0,0,0) 0px,
+        rgba(0,0,0,0) 2px,
+        rgba(0,0,0,0.28) 3px,
+        rgba(0,0,0,0) 4px
+      ),
+      radial-gradient(ellipse at center, rgba(0,0,0,0) 35%, rgba(0,0,0,0.85) 100%);
+  }
+
+  /* ---------- Layout ---------- */
+  main{
+    position: relative;
+    z-index: 2;
+    width: min(880px, 92vw);
+    padding: 64px 0 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    border-left: 3px solid var(--green);
+    padding-left: 18px;
+    animation: fadeUp .8s ease both;
+  }
+
+  .prompt{
+    font-size: 12px;
+    letter-spacing: .18em;
+    color: var(--green-dim);
+    text-transform: uppercase;
+    opacity: .8;
+  }
+
+  h1{
+    font-size: clamp(26px, 5vw, 44px);
+    font-weight: 700;
+    letter-spacing: .04em;
+    margin-top: 10px;
+    line-height: 1.15;
+    text-shadow:
+      0 0 6px rgba(0,255,65,.55),
+      0 0 22px rgba(0,255,65,.28),
+      0 0 48px rgba(0,255,65,.12);
+  }
+
+  h1 .cursor{
+    display: inline-block;
+    width: .55em;
+    height: 1em;
+    background: var(--green);
+    vertical-align: -0.1em;
+    margin-left: 6px;
+    animation: blink 1.05s step-end infinite;
+    box-shadow: 0 0 12px rgba(0,255,65,.8);
+  }
+
+  .subtitle{
+    margin-top: 12px;
+    font-size: 13px;
+    color: rgba(0,255,65,.55);
+    letter-spacing: .06em;
+  }
+
+  .subtitle b{ color: var(--green); font-weight: 600; }
+
+  /* ---------- Cards ---------- */
+  .cards{
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  a.card{
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    position: relative;
+    background: var(--panel);
+    border: 1px solid rgba(0,255,65,.28);
+    border-radius: 4px;
+    padding: 0;
+    overflow: hidden;
+    backdrop-filter: blur(2px);
+    transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease;
+    animation: fadeUp .8s ease both;
+  }
+
+  a.card:nth-child(1){ animation-delay: .12s; }
+  a.card:nth-child(2){ animation-delay: .26s; }
+
+  /* corner brackets */
+  a.card::before,
+  a.card::after{
+    content: "";
+    position: absolute;
+    width: 14px; height: 14px;
+    border-color: var(--green);
+    border-style: solid;
+    opacity: .55;
+    transition: opacity .25s ease, width .25s ease, height .25s ease;
+    pointer-events: none;
+  }
+  a.card::before{ top: 6px; left: 6px; border-width: 1px 0 0 1px; }
+  a.card::after{ bottom: 6px; right: 6px; border-width: 0 1px 1px 0; }
+
+  a.card:hover{
+    border-color: rgba(0,255,65,.75);
+    transform: translateY(-2px);
+    box-shadow:
+      0 0 0 1px rgba(0,255,65,.15),
+      0 8px 32px rgba(0,255,65,.14),
+      inset 0 0 40px rgba(0,255,65,.05);
+  }
+  a.card:hover::before,
+  a.card:hover::after{
+    opacity: 1;
+    width: 22px; height: 22px;
+  }
+
+  /* terminal chrome bar */
+  .chrome{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-bottom: 1px solid rgba(0,255,65,.16);
+    background: rgba(0,255,65,.045);
+    font-size: 11px;
+    letter-spacing: .1em;
+    color: rgba(0,255,65,.6);
+  }
+  .dots{ display: flex; gap: 6px; }
+  .dots i{
+    width: 8px; height: 8px; border-radius: 50%;
+    display: block;
+    background: rgba(0,255,65,.22);
+    border: 1px solid rgba(0,255,65,.45);
+  }
+  .chrome .path{
+    margin-left: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .chrome .idx{
+    margin-left: auto;
+    color: rgba(0,255,65,.35);
+  }
+
+  .card-body{
+    display: flex;
+    gap: 18px;
+    padding: 22px 22px 20px;
+    align-items: flex-start;
+  }
+
+  .glyph{
+    flex: 0 0 auto;
+    width: 46px; height: 46px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(0,255,65,.35);
+    border-radius: 3px;
+    background: rgba(0,255,65,.06);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: var(--green);
+    text-shadow: 0 0 8px rgba(0,255,65,.6);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  a.card:hover .glyph{
+    background: rgba(0,255,65,.13);
+    box-shadow: inset 0 0 18px rgba(0,255,65,.18), 0 0 16px rgba(0,255,65,.15);
+  }
+
+  .info{ min-width: 0; }
+
+  .tag-row{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .tag{
+    font-size: 10px;
+    letter-spacing: .12em;
+    padding: 3px 7px;
+    border: 1px solid rgba(0,255,65,.3);
+    border-radius: 2px;
+    color: rgba(0,255,65,.7);
+    text-transform: uppercase;
+  }
+  .tag.solid{
+    background: rgba(0,255,65,.14);
+    color: var(--green);
+  }
+
+  .title{
+    font-size: clamp(15px, 2.2vw, 18px);
+    font-weight: 600;
+    line-height: 1.5;
+    color: #d8ffe1;
+    text-shadow: 0 0 10px rgba(0,255,65,.25);
+    word-break: break-word;
+  }
+
+  .desc{
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: rgba(0,255,65,.5);
+  }
+
+  .url{
+    margin-top: 12px;
+    font-size: 11px;
+    color: rgba(0,255,65,.34);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: .02em;
+  }
+
+  .open-hint{
+    margin-top: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    letter-spacing: .14em;
+    color: rgba(0,255,65,.45);
+    text-transform: uppercase;
+    transition: color .25s ease;
+  }
+  .open-hint::after{
+    content: "";
+    width: 18px; height: 1px;
+    background: currentColor;
+    transition: width .25s ease;
+  }
+  a.card:hover .open-hint{
+    color: var(--green);
+  }
+  a.card:hover .open-hint::after{ width: 34px; }
+
+  /* ---------- Footer ---------- */
+  footer{
+    position: relative;
+    z-index: 2;
+    width: min(880px, 92vw);
+    padding: 18px 0 34px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    letter-spacing: .1em;
+    color: rgba(0,255,65,.32);
+    border-top: 1px solid rgba(0,255,65,.12);
+  }
+  footer .blink-dot{
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+    animation: pulse 2s ease-in-out infinite;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  /* ---------- Animations ---------- */
+  @keyframes blink{
+    0%, 49%{ opacity: 1; }
+    50%, 100%{ opacity: 0; }
+  }
+  @keyframes pulse{
+    0%, 100%{ opacity: 1; }
+    50%{ opacity: .25; }
+  }
+  @keyframes fadeUp{
+    from{ opacity: 0; transform: translateY(14px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: .001s !important; transition-duration: .001s !important; }
+    #matrix{ display: none; }
+  }
+
+  @media (max-width: 560px){
+    main{ padding-top: 42px; }
+    .card-body{ padding: 18px 16px 16px; gap: 14px; }
+    .glyph{ width: 38px; height: 38px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="matrix" aria-hidden="true"></canvas>
+<div class="overlay" aria-hidden="true"></div>
+
+<main>
+  <header>
+    <div class="prompt">root@zion:~$ cat bookmarks.conf</div>
+    <h1>BOOKMARKS<span class="cursor"></span></h1>
+    <div class="subtitle">
+      共 <b>2</b> 条收藏 · 来源 <b>BILIBILI</b> · 状态 <b>ONLINE</b>
+    </div>
+  </header>
+
+  <section class="cards">
+
+    <a class="card"
+       href="https://www.bilibili.com/video/BV1v7411k7mi/?share_source=copy_web&vd_source=0931186591109fe56d422a4b7c4bcb7b"
+       target="_blank" rel="noopener noreferrer">
+      <div class="chrome">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="path">~/bookmarks/reading/</span>
+        <span class="idx">[01]</span>
+      </div>
+      <div class="card-body">
+        <div class="glyph">读</div>
+        <div class="info">
+          <div class="tag-row">
+            <span class="tag solid">BILIBILI</span>
+            <span class="tag">视频合集</span>
+            <span class="tag">30 讲</span>
+            <span class="tag">阅读理解</span>
+          </div>
+          <div class="title">高考阅读理解长难句精讲（30 讲合集）</div>
+          <div class="desc">逐句拆解高考阅读中的长难句结构，适合系统精读训练。</div>
+          <div class="url">bilibili.com/video/BV1v7411k7mi</div>
+          <span class="open-hint">open link</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="card"
+       href="https://www.bilibili.com/video/BV1mx4y1w7q1/?share_source=copy_web&vd_source=0931186591109fe56d422a4b7c4bcb7b"
+       target="_blank" rel="noopener noreferrer">
+      <div class="chrome">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="path">~/bookmarks/grammar/</span>
+        <span class="idx">[02]</span>
+      </div>
+      <div class="card-body">
+        <div class="glyph">法</div>
+        <div class="info">
+          <div class="tag-row">
+            <span class="tag solid">BILIBILI</span>
+            <span class="tag">每日 5 题</span>
+            <span class="tag">Day 1</span>
+            <span class="tag">语法</span>
+          </div>
+          <div class="title">英语语法 2000 题 · 每天做 5 题 · Day 1</div>
+          <div class="desc">以刷题带动语法点复盘，轻量日更，适合碎片时间打卡。</div>
+          <div class="url">bilibili.com/video/BV1mx4y1w7q1</div>
+          <span class="open-hint">open link</span>
+        </div>
+      </div>
+    </a>
+
+  </section>
+</main>
+
+<footer>
+  <span><span class="blink-dot"></span>CONNECTION SECURE · NODE 07</span>
+  <span>THE MATRIX HAS YOU</span>
+</footer>
+
+<script>
+(function () {
+  const canvas = document.getElementById('matrix');
+  const ctx = canvas.getContext('2d');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const glyphs = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>{}[]/\\|=+*#$%&@';
+  const fontSize = 16;
+  let columns = 0;
+  let drops = [];
+  let dpr = 1;
+  let rafId = null;
+  let lastTime = 0;
+  const frameInterval = 55; // ms — keeps the rain slow and readable
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    columns = Math.ceil(window.innerWidth / fontSize);
+    drops = new Array(columns).fill(0).map(() =>
+      Math.floor(Math.random() * (window.innerHeight / fontSize))
+    );
+
+    ctx.fillStyle = '#000500';
+    ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+
+  function draw() {
+    // translucent fade creates the trailing effect
+    ctx.fillStyle = 'rgba(0, 5, 0, 0.09)';
+    ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+    ctx.font = fontSize + 'px "JetBrains Mono", monospace';
+    ctx.textBaseline = 'top';
+
+    for (let i = 0; i < columns; i++) {
+      const char = glyphs.charAt(Math.floor(Math.random() * glyphs.length));
+      const x = i * fontSize;
+      const y = drops[i] * fontSize;
+
+      // leading character is brighter
+      if (Math.random() > 0.975) {
+        ctx.fillStyle = '#c8ffd4';
+        ctx.shadowColor = 'rgba(0, 255, 65, 0.9)';
+        ctx.shadowBlur = 12;
+      } else {
+        ctx.fillStyle = 'rgba(0, 255, 65, ' + (0.55 + Math.random() * 0.35).toFixed(2) + ')';
+        ctx.shadowBlur = 0;
+      }
+
+      ctx.fillText(char, x, y);
+
+      if (y > window.innerHeight && Math.random() > 0.985) {
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  function loop(t) {
+    rafId = requestAnimationFrame(loop);
+    if (t - lastTime < frameInterval) return;
+    lastTime = t;
+    draw();
+  }
+
+  if (!reduceMotion) {
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+    rafId = requestAnimationFrame(loop);
+  }
+})();
+</script>
+
+</body>
+</html>
